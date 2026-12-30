@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -20,17 +20,17 @@ internal partial class Dashboard : Window
         b.Freeze();
         return b;
     }
-    static readonly Brush Snow = BrushOf("#F9FFFC"), Accent = BrushOf("#0B745F"), Mint = BrushOf("#B7F3D4");
     bool dark;
-    Brush Ink => BrushOf(dark ? "#EDF8F4" : "#183530");
-    Brush Muted => BrushOf(dark ? "#B0CBC4" : "#546F68");
-    Brush Paper => BrushOf(dark ? "#1B2E2C" : "#FFFFFF");
-    Brush Back => BrushOf(dark ? "#10201E" : "#F3F6F5");
-    Brush Edge => BrushOf(dark ? "#32504A" : "#DBE6E1");
-    Brush Tint => BrushOf(dark ? "#204C40" : "#E2F3EC");
-    Brush Strong => BrushOf(dark ? "#84E8BE" : "#0A715E");
-    Brush Alert => BrushOf(dark ? "#FFDC9A" : "#8B5014");
-    Brush Pale => BrushOf(dark ? "#473628" : "#FFF1D9");
+    Brush Ink => BrushOf(dark ? "#F6F5F2" : "#212121");
+    Brush Muted => BrushOf(dark ? "#B5B4AF" : "#686862");
+    Brush Back => BrushOf(dark ? "#191A1B" : "#FAF9F6");
+    Brush Paper => BrushOf(dark ? "#232425" : "#FFFFFF");
+    Brush Edge => BrushOf(dark ? "#393A3C" : "#DEDDD7");
+    Brush Tint => BrushOf(dark ? "#292A2C" : "#EFEEE9");
+    Brush Strong => Ink;
+    Brush Accent => BrushOf(dark ? "#FF814C" : "#F35019");
+    Brush Alert => BrushOf(dark ? "#FFA576" : "#AC390E");
+    Brush Pale => BrushOf(dark ? "#392820" : "#FFF0E5");
     static T Space<T>(T item, double l = 0, double t = 0, double r = 0, double b = 0) where T : FrameworkElement
     {
         item.Margin = new Thickness(l, t, r, b);
@@ -76,18 +76,18 @@ internal partial class Dashboard : Window
     {
         return new Border { Background = fill, BorderBrush = edge, BorderThickness = new Thickness(edge == null ? 0 : 1), Padding = new Thickness(padding), Child = child, CornerRadius = new CornerRadius(radius) };
     }
-    Border Card(UIElement child, double pad = 20) => Box(child, Paper, pad, 15, Edge);
+    Border Card(UIElement child, double pad = 20) => Box(child, Paper, pad, 6, Edge);
     Border Badge(string text, bool warn = false)
     {
-        var h = Box(Text(text, 12, warn ? Alert : Strong, true), warn ? Pale : Tint, 0, 7);
-        h.Padding = new Thickness(11, 5, 11, 5);
+        var h = Box(Text(text, 12, warn ? Alert : Strong, true), warn ? Pale : Tint, 0, 3);
+        h.Padding = new Thickness(8, 4, 8, 4);
         h.VerticalAlignment = VerticalAlignment.Center;
         return h;
     }
     static ControlTemplate ButtonStyle()
     {
         var root = new FrameworkElementFactory(typeof(Border));
-        root.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        root.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
         root.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
         root.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(BorderBrushProperty));
         root.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(BorderThicknessProperty));
@@ -104,7 +104,7 @@ internal partial class Dashboard : Window
             t.Triggers.Add(trigger);
         }
         var focus = new Trigger { Property = IsKeyboardFocusedProperty, Value = true };
-        focus.Setters.Add(new Setter(BorderBrushProperty, BrushOf("#3EAFF9")));
+        focus.Setters.Add(new Setter(BorderBrushProperty, BrushOf("#FF6D26")));
         t.Triggers.Add(focus);
         return t;
     }
@@ -115,9 +115,9 @@ internal partial class Dashboard : Window
         {
             Content = title,
             Template = buttonStyle,
-            Foreground = primary ? Snow : Ink,
-            Background = primary ? Accent : Paper,
-            BorderBrush = primary ? Accent : Edge,
+            Foreground = primary ? Back : Ink,
+            Background = primary ? Ink : Paper,
+            BorderBrush = primary ? Ink : Edge,
             BorderThickness = new Thickness(1),
             Padding = compact ? new Thickness(12, 6, 12, 6) : new Thickness(15, 10, 15, 10),
             MinHeight = compact ? 32 : 39,
@@ -136,18 +136,20 @@ internal partial class Dashboard : Window
     Border Notice(string h, string note, bool warn = false)
     {
         return Space(Box(GridOf("A *", Space(Glyph(warn ? "\uE7BA" : "\uEA18", warn ? Alert : Strong, 18), 0, 0, 10),
-          Col(Text(h, 15, warn ? Alert : Strong, true), Space(Text(note, 13, Ink), 0, 6))), warn ? Pale : Tint, 13, 12), 0, 0, 0, 11);
+          Col(Text(h, 15, warn ? Alert : Strong, true), Space(Text(note, 13, Ink), 0, 6))), warn ? Pale : Tint, 13, 5), 0, 0, 0, 11);
     }
     FrameworkElement Chart(Summary log)
     {
-        var g = new Grid { Height = 100 };
+        var g = new Grid { Height = 86 };
         for (int i = 0; i < 12; i++)
             g.ColumnDefinitions.Add(new ColumnDefinition());
         var peak = Math.Max(1, log.Bins.Max());
         for (int i = 0; i < 12; i++)
         {
             var n = log.Bins[i];
-            var stack = Col(Text(n > 0 ? n.ToString() : "", 11, Muted), Space(new Border { Background = n > 0 ? Accent : Edge, Height = 2 + 72.0 * n / peak, CornerRadius = new CornerRadius(3) }, 2, 5, 2));
+            var count = Text(n > 0 ? n.ToString() : "", 11, Muted);
+            count.HorizontalAlignment = HorizontalAlignment.Center;
+            var stack = Col(count, Space(new Border { Background = n > 0 ? Accent : Edge, Height = 2 + 60.0 * n / peak, CornerRadius = new CornerRadius(1) }, 5, 5, 5));
             stack.VerticalAlignment = VerticalAlignment.Bottom;
             stack.ToolTip = n + " 次重试";
             Grid.SetColumn(stack, i);

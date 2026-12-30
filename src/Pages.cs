@@ -28,7 +28,7 @@ internal partial class Dashboard
     }
     StackPanel DiagnosisPage(){
         var r=report;
-        var body=Col(Space(Tabs(),0,0,0,12));
+        var body=Col(Space(Tabs(),0,0,0,9));
         if(settingsError)body.Children.Add(Notice("配置已保护",ProtectedReason,true));
         if(r==null){
             body.Children.Add(Notice("还没有检查结果","刷新可查看本机状态，也可以选择检查项目。"));
@@ -57,10 +57,10 @@ internal partial class Dashboard
             if(log.Available){
                 chart.Children.Add(Chart(log));
                 chart.Children.Add(GridOf("* A",Text($"{minutes} 分钟前",11,Muted),Text("现在",11,Muted)));
-                chart.Children.Add(Space(Rule(),0,12,0,10));
+                chart.Children.Add(Space(Rule(),0,9,0,8));
                 chart.Children.Add(GridOf("* A",Text($"回退 HTTP  {log.Fallbacks} 次",13,Muted),Text($"约 80 秒中断  {log.Near80} 次",13,log.Near80>0?Alert:Muted,true)));
             }
-            body.Children.Add(Space(Card(chart,14),0,0,0,11));
+            body.Children.Add(Space(Card(chart,12),0,0,0,9));
             string history=log.Seconds.Length==0?"暂无可配对的间隔样本。":"最近的间隔（秒）  "+string.Join("  ·  ",log.Seconds.Skip(Math.Max(0,log.Seconds.Length-10)))+"。";
             body.Children.Add(Notice("本机所有会话",log.Available?
                 history+"按轮次关联握手和中断，无法确定断开方。"+(log.Capped?"仅含最近 3000 项相关事件。":""):
@@ -106,6 +106,6 @@ internal partial class Dashboard
             Line("\uE72E","本地加密","仅备份相关代理设置，使用当前 Windows 用户加密。")),
             Notice("联网与隐私","打开助手只检查本机。主动诊断和优选会访问服务，测速每条上传 1.5 MB 随机数据。不会上传会话或账号。"),
             Space(Text("代理变量供新启动的 Codex 后台和继承变量的子进程使用。删除助手会保留 .env。如需恢复，请先关闭优化或撤销改动。",12,Muted),0,0,0,12),
-            Text("CodexLink Lite   0.3.1    ·    Windows x64",12,Strong,true));
+            Text("CodexLink   0.3.2    ·    Windows x64",12,Strong,true));
     }
 }

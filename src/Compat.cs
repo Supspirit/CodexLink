@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Reflection;
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyProduct("CodexLink Lite")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyProduct("CodexLink")]
 [assembly: AssemblyDescription("CodexLink 轻量网络助手")]
 namespace System.Runtime.CompilerServices { internal static class IsExternalInit {} }
 namespace CodexLink {

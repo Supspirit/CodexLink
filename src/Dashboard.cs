@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -29,13 +30,18 @@ internal partial class Dashboard : Window
     {
         store = settings;
         loadCatalog=source??Catalog.Load;
-        Title = "CodexLink Lite · 网络助手";
+        Title = "CodexLink";
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this,new System.Windows.Shell.WindowChrome {
+            CaptionHeight=49,ResizeBorderThickness=new Thickness(0),GlassFrameThickness=new Thickness(0),
+            CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false
+        });
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         using(var icon=typeof(Dashboard).Assembly.GetManifestResourceStream("CodexLink.ico"))
-            Icon = BitmapFrame.Create(icon,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+            Icon = BitmapDecoder.Create(icon,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames
+                .OrderBy(f=>Math.Abs(f.PixelWidth-64)).First();
         try
         {
             dark = File.Exists(System.IO.Path.Combine(store.Root, "dark.theme"));
@@ -43,8 +49,8 @@ internal partial class Dashboard : Window
         catch { }
         Background = Back;
         ResizeMode = ResizeMode.CanMinimize;
-        Width = Math.Min(480, SystemParameters.WorkArea.Width * .96);
-        Height = Math.Min(572, SystemParameters.WorkArea.Height * .96);
+        Width = Math.Min(460, SystemParameters.WorkArea.Width * .96);
+        Height = Math.Min(540, SystemParameters.WorkArea.Height * .96);
         Reload();
         Draw();
         Loaded += async (_, _) => await Refresh();
@@ -124,13 +130,17 @@ internal partial class Dashboard : Window
                 page==View.Ranking?TaskButton("重测",()=>PickNodes(false),false,"\uE72C",true):
                 page==View.Privacy?TaskButton(dark?"浅色":"深色",Theme,false,dark?"\uE706":"\uE708",true):
                 TaskButton("刷新",()=>_=Refresh(),false,"\uE72C",true);
+            foreach(var nav in new[]{back,action}){
+                nav.Background=nav.BorderBrush=Brushes.Transparent;
+                nav.Padding=new Thickness(2,3,2,3);
+            }
             var top=GridOf("A * A",back,label,action);
             var body=page switch {
                 View.Diagnosis=>DiagnosisPage(), View.Settings=>Preferences(),
                 View.Privacy=>PrivacyPage(),_=>RankingPage()
             };
             var layout=new DockPanel{Background=Back};
-            var head=Space(top,20,15,20,12);
+            var head=Space(top,20,6,20,6);
             DockPanel.SetDock(head,Dock.Top);
             layout.Children.Add(head);
             if(busy){
@@ -140,7 +150,7 @@ internal partial class Dashboard : Window
             }
             scroll=Scroller(Space(body,20,1,20,15));
             layout.Children.Add(scroll);
-            Content=layout;
+            Mount(layout);
         }
         if(offset>0)scroll?.ScrollToVerticalOffset(offset);
     }
@@ -159,7 +169,7 @@ internal partial class Dashboard : Window
         DockPanel.SetDock(buttons,Dock.Bottom);
         panel.Children.Add(Space(buttons,0,12));
         panel.Children.Add(Scroller(Card(child,16)));
-        Content=panel;
+        Mount(panel);
         return pending.Task;
     }
     void Finish(bool accept)

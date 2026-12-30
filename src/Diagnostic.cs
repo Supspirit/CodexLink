@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.IO;
@@ -48,7 +48,7 @@ internal record Report(DateTime Captured, int Minutes, bool HasApp, bool Running
         };
         return new JavaScriptSerializer().Serialize(new
         {
-            version = "0.3.1",
+            version = "0.3.2",
             windowMinutes = Minutes,
             appFound = HasApp,
             appRunning = Running,
@@ -93,7 +93,7 @@ internal static class Diagnostic
             };
             using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             using var req = new HttpRequestMessage(upload ? HttpMethod.Post : HttpMethod.Get, endpoint);
-            req.Headers.UserAgent.ParseAdd("CodexLink/0.3.1");
+            req.Headers.UserAgent.ParseAdd("CodexLink/0.3.2");
             if (upload)
             {
                 byte[] data=new byte[1500000];
