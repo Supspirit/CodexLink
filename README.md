@@ -1,4 +1,4 @@
-# CodexLink Lite
+# CodexLink
 
 > **仅限个人非商业使用** · [查看完整许可](LICENSE)  
 > Personal, non-commercial use only. Commercial use requires prior written permission.
@@ -9,9 +9,11 @@
 
 [下载 Windows x64 便携版](https://github.com/Supspirit/CodexLink/releases/latest) · [使用说明与恢复办法](docs/usage.md) · [反馈问题](https://github.com/Supspirit/CodexLink/issues)
 
-![CodexLink Lite 主界面、重试记录和节点排名，使用模拟数据](docs/preview.png)
+![CodexLink 主界面、重试记录和节点排名，使用模拟数据](docs/preview.png)
 
-*图中重试次数和节点排名为演示数据。*
+*图中测试结果、重试次数和节点排名均为演示数据。*
+
+作者 [@Supspirit](https://github.com/Supspirit)。如果 CodexLink 帮到了你，欢迎到[项目主页](https://github.com/Supspirit/CodexLink)点一颗 Star。
 
 ## 能帮你解决什么问题
 
