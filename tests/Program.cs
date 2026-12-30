@@ -195,6 +195,8 @@ static class Checks
     {
         var app = new Application();
         var w = new Dashboard(store, _=>new Catalog{Current="本机代理"}) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Top = -22000, Left = -22000 };
+        string? opened=null;
+        w.CaptureLink(url=>opened=url);
         Exception? fail = null;
         w.Loaded += async (_, _) =>
         {
@@ -203,7 +205,7 @@ static class Checks
                 for (int i = 0; i < 120; i++)
                 {
                     await Task.Delay(130);
-                    if (Find<TextBlock>(w).Any(t => t.Text.StartsWith("检查完成")))
+                    if (w.Scanned)
                         break;
                 }
                 var original=(w.Width,w.Height,w.Top,w.Left,w.ActualWidth,w.ActualHeight);
@@ -233,7 +235,7 @@ static class Checks
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     w.UpdateLayout();InPlace(name);
                 }
-                Expect(Find<TextBlock>(w).Any(t => t.Text.StartsWith("检查完成")), "real dashboard local scan");
+                Expect(w.Scanned, "real dashboard local scan");
                 void Snap(string name)
                 {
                     var content = (FrameworkElement)w.Content;
@@ -246,7 +248,21 @@ static class Checks
                 }
                 Expect(new[]{"一键诊断","节点优选","Codex 自动优化"}.All(n=>Find<Button>(w).Any(b=>System.Windows.Automation.AutomationProperties.GetName(b)==n)),"core actions");
                 Snap("compact");
-                Expect(Find<TextBlock>(w).Any(t => t.Text == "CodexLink Lite"),"compact default");
+                Expect(Has("@Supspirit")&&opened==null,"author visible without opening any links");
+                Click("去 GitHub 点个 Star");
+                Expect(opened=="https://github.com/Supspirit/CodexLink","star opens only the official repository");
+                w.MockHome(false);w.UpdateLayout();Snap("disconnected");
+                Expect(Find<Button>(w).Any(b=>Name(b)=="一键修复")&&Has("本地代理未就绪"),"repair when listener unavailable");
+                w.MockHome(true);w.UpdateLayout();Snap("connected");
+                Expect(Has("服务测试通过")&&Has("126")&&Has("1.25"),"service and upload values");
+                Expect(!Find<ScrollViewer>(w).Any(x=>x.ScrollableHeight>1),"default dashboard fits");
+                Click("切换到深色");Snap("night");
+                Click("切换到浅色");w.RestoreHome();w.UpdateLayout();
+                w.CaptureLink(_=>throw new InvalidOperationException());
+                Click("去 GitHub 点个 Star");
+                Expect(Find<TextBlock>(w).Any(t=>t.Text.Contains("https://github.com/Supspirit/CodexLink")),"manual repository link if browser unavailable");
+                Click("知道了");
+                Expect(Find<TextBlock>(w).Any(t => t.Text == "CodexLink"),"compact default");
                 var bytes=File.ReadAllBytes(store.Target);
                 Click("详细诊断");
                 Expect(Has("ChatGPT 服务")&&!Has("网络概览"),"inline diagnostics replaces large dashboard");
@@ -256,6 +272,7 @@ static class Checks
                 Expect(Has("本机所有会话"),"log interval in place");
                 w.SeedLogs();
                 w.UpdateLayout();Snap("history");
+                Expect(!Find<ScrollViewer>(w).Any(x=>x.ScrollableHeight>1),"retry chart fits default window");
                 Click("本机环境");
                 Expect(Has("活动连接"),"compact local environment");
                 Click("管理端口");Expect(Has("高级设置"),"open port management");
@@ -276,11 +293,11 @@ static class Checks
                 Expect(!File.Exists(F("report.txt"))&&Has("报告预览"),"invalid report target keeps preview open");
                 Find<TextBox>(w).First(b=>!b.IsReadOnly).Text=dest;
                 Click("保存 JSON");await WaitFor("知道了");
-                Expect(File.ReadAllText(dest).Contains("0.3.1"),"save summary in temporary directory");
+                Expect(File.ReadAllText(dest).Contains("0.3.2"),"save summary in temporary directory");
                 Click("知道了");
                 bool blocked=false;
                 try{Dashboard.SaveReport(dest,"duplicate");}catch(IOException){blocked=true;}
-                Expect(blocked&&File.ReadAllText(dest).Contains("0.3.1"),"never overwrite existing report");
+                Expect(blocked&&File.ReadAllText(dest).Contains("0.3.2"),"never overwrite existing report");
                 Click("返回");
                 Click("高级设置");
                 Snap("settings");
@@ -290,7 +307,7 @@ static class Checks
                 Expect(bytes.SequenceEqual(File.ReadAllBytes(store.Target)),"cancel preserves all settings");
                 Click("查看设置");
                 Click("深色");
-                Expect(Has("本地加密")&&Has("CodexLink Lite   0.3.1    ·    Windows x64"),"dark privacy page and version");
+                Expect(Has("本地加密")&&Has("CodexLink   0.3.2    ·    Windows x64"),"dark privacy page and version");
                 Snap("privacy");
                 Click("浅色");
                 w.PressEscape();w.UpdateLayout();
@@ -307,7 +324,7 @@ static class Checks
                 list.ScrollToEnd();w.UpdateLayout();await Task.Delay(70);
                 Expect(list.ScrollableHeight>0&&list.VerticalOffset>0,"long rankings scroll inside window");
                 Click("返回");
-                Expect(Has("CodexLink Lite")&&routes>=20,"home restored after "+routes+" steps without resizing or opening windows");
+                Expect(Has("CodexLink")&&routes>=20,"home restored after "+routes+" steps without resizing or opening windows");
                 w.Width=368;w.Height=405;
                 await Task.Delay(80);
                 original=(w.Width,w.Height,w.Top,w.Left,w.ActualWidth,w.ActualHeight);
@@ -326,7 +343,7 @@ static class Checks
     static int Main(string[] args)
     {
         if(args.Length!=0)return 2;
-        root=Path.Combine(Path.GetTempPath(),"CL031 test "+Guid.NewGuid().ToString("N"));
+        root=Path.Combine(Path.GetTempPath(),"CL032 test "+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         Environment.SetEnvironmentVariable("CODEX_HOME",root);
         Console.WriteLine("TestRoot="+root);
@@ -345,6 +362,21 @@ namespace CodexLink
 {
     internal partial class Dashboard
     {
+        internal bool Scanned=>report!=null&&!busy;
+        internal void CaptureLink(Action<string> visit)=>openProject=visit;
+        Report? original;
+        LocalInfo? originalInfo;
+        internal void RestoreHome(){
+            info=originalInfo;report=original;Draw();
+        }
+        internal void MockHome(bool ok){
+            if(original==null){original=report;originalInfo=info;}
+            info=new LocalInfo("Codex",7897,new[]{new PortInfo(7897,1,"mihomo",true,true)},0,0,0);
+            report=new Report(DateTime.Today.AddHours(14).AddMinutes(32),30,true,true,true,true,1,0,
+                ok?"可连接":"未监听",new Summary(true,ok?0:3,0,Array.Empty<int>(),ok?new int[12]:new[]{0,0,0,0,0,0,0,1,0,2,0,0}),
+                ok?new Result("可达",126,401):Result.None,ok?new Result("可达",142,405):Result.None,ok?new Result("完成",1200,200):Result.None);
+            Draw();
+        }
         internal void SeedScores(){
             scores=Enumerable.Range(0,40).Select(i=>{
                 var s=new Score(i==1?"":"id"+i,i==1?"当前线路":$"测试线路 {i+1:00}",12345){Attempts=4};
